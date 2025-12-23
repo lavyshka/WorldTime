@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🌍 World Clock</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕒</text></svg>">
+  <style>
+    :root {
+      --morning-bg: linear-gradient(135deg, #a8edea, #d2f3f5);
+      --day-bg: linear-gradient(135deg, #fff8e1, #ffecb3);
+      --evening-bg: linear-gradient(135deg, #f8bbd0, #e91e63);
+      --night-bg: linear-gradient(135deg, #2c3e50, #37474f);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      background: #f8f9fa;
+      min-height: 100vh;
+      padding: 24px;
+      position: relative;
+      overflow-x: hidden;
+      color: #2c3e50;
+    }
+
+    .particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      background: linear-gradient(45deg, #4a6fa5, #6a8dc6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: #7f8c8d;
+      font-size: 1.1rem;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    select, button {
+      padding: 10px 16px;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+    }
+
+    button {
+      background-color: #6a8dc6;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button:hover {
+      background-color: #5a79b0;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+
+    .clocks-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 28px;
+      margin-bottom: 44px;
+    }
+
+    .city-card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      padding: 24px;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #f0f4f8;
+    }
+
+    .city-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+    }
+
+    .city-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .city-name {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #2c3e50;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .remove-btn {
+      background: #ffebee;
+      color: #e53935;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .remove-btn:hover {
+      background: #ffcdd2;
+      transform: scale(1.1);
+    }
+
+    .time-display {
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin: 14px 0;
+      text-align: center;
+      color: #2c3e50;
+      letter-spacing: 0.5px;
+    }
+
+    .analog-clock {
+      width: 160px;
+      height: 160px;
+      border: 6px solid;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      position: relative;
+      background: #fff;
+    }
+
+    .analog-clock::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      background: #2c3e50;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+    }
+
+    .hour, .minute, .second {
+      position: absolute;
+      transform-origin: bottom center;
+      left: 50%;
+      bottom: 50%;
+    }
+
+    .hour {
+      width: 6px;
+      height: 50px;
+      background: #2c3e50;
+      border-radius: 4px;
+    }
+
+    .minute {
+      width: 4px;
+      height: 65px;
+      background: #4a90e2;
+      border-radius: 4px;
+    }
+
+    .second {
+      width: 2px;
+      height: 70px;
+      background: #e74c3c;
+      border-radius: 2px;
+    }
+
+    .period-indicator {
+      text-align: center;
+      font-weight: 600;
+      margin-top: 12px;
+      font-size: 1.1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-section {
+      background: white;
+      padding: 28px;
+      border-radius: 20px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.07);
+      border: 2px solid #f0f4f8;
+    }
+
+    .info-section h2 {
+      margin-bottom: 18px;
+      color: #2c3e50;
+      font-size: 1.8rem;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .info-content {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+    }
+
+    .info-block {
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .info-block h3 {
+      margin-bottom: 14px;
+      color: #4a6fa5;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-block ul {
+      padding-left: 24px;
+    }
+
+    .info-block li {
+      margin-bottom: 10px;
+      line-height: 1.5;
+      color: #34495e;
+    }
+
+    .emoji-time {
+      font-weight: 700;
+      color: #e74c3c;
+    }
+
+    @media (max-width: 768px) {
+      .clocks-container {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 2.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="particles" id="particles"></div>
+
+  <div class="container">
+    <header>
+      <h1>🌍 World Clock</h1>
+      <p class="subtitle">See what time it is around the globe 🕒</p>
+    </header>
+
+    <div class="controls">
+      <select id="citySelect">
+        <!-- Populated by JS -->
+      </select>
+      <button id="addCityBtn">➕ Add City</button>
+      <button id="toggleFormatBtn">🔄 Switch to 12-hour</button>
+    </div>
+
+    <div class="clocks-container" id="clocksContainer">
+      <!-- Clock cards -->
+    </div>
+
+    <div class="info-section">
+      <h2>🗣️ How to Tell & Ask for Time in English</h2>
+      <div class="info-content">
+        <div class="info-block">
+          <h3>⏰ Telling Time</h3>
+          <ul>
+            <li><span class="emoji-time">It's 1:00.</span> – one o'clock</li>
+            <li><span class="emoji-time">It's 2:15.</span> – (a) quarter past two</li>
+            <li><span class="emoji-time">It's 3:30.</span> – half past three</li>
+            <li><span class="emoji-time">It's 4:45.</span> – (a) quarter to five</li>
+            <li><span class="emoji-time">It's 5:20.</span> – twenty past five</li>
+            <li><span class="emoji-time">It's 6:40.</span> – twenty to seven</li>
+            <li><span class="emoji-time">It's 7:05.</span> – five past seven</li>
+            <li><span class="emoji-time">It's 8:55.</span> – five to nine</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h3>❓ Asking for Time</h3>
+          <ul>
+            <li>What time is it?</li>
+            <li>What’s the time?</li>
+            <li>Do you have the time?</li>
+            <li>Could you tell me the time, please?</li>
+            <li>“Excuse me, what time is it?” ⏳</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const cityList = [
+      { name: "Moscow", tz: "Europe/Moscow", emoji: "🇷🇺" },
+      { name: "Beijing", tz: "Asia/Shanghai", emoji: "🇨🇳" },
+      { name: "Tokyo", tz: "Asia/Tokyo", emoji: "🇯🇵" },
+      { name: "New York", tz: "America/New_York", emoji: "🇺🇸" },
+      { name: "London", tz: "Europe/London", emoji: "🇬🇧" },
+      { name: "Paris", tz: "Europe/Paris", emoji: "🇫🇷" },
+      { name: "Sydney", tz: "Australia/Sydney", emoji: "🇦🇺" },
+      { name: "Dubai", tz: "Asia/Dubai", emoji: "🇦🇪" },
+      { name: "Los Angeles", tz: "America/Los_Angeles", emoji: "🇺🇸" },
+      { name: "Rio de Janeiro", tz: "America/Sao_Paulo", emoji: "🇧🇷" },
+      { name: "Cairo", tz: "Africa/Cairo", emoji: "🇪🇬" },
+      { name: "Bangkok", tz: "Asia/Bangkok", emoji: "🇹🇭" },
+      { name: "Toronto", tz: "America/Toronto", emoji: "🇨🇦" },
+      { name: "Berlin", tz: "Europe/Berlin", emoji: "🇩🇪" },
+      { name: "Singapore", tz: "Asia/Singapore", emoji: "🇸🇬" }
+    ];
+
+    const citySelect = document.getElementById('citySelect');
+    const addCityBtn = document.getElementById('addCityBtn');
+    const toggleFormatBtn = document.getElementById('toggleFormatBtn');
+    const clocksContainer = document.getElementById('clocksContainer');
+
+    let selectedCities = [
+      { name: "Moscu", tz: "Europe/Moscow", emoji: "🇷🇺" },
+      { name: "Beijing", tz: "Asia/Shanghai", emoji: "🇨🇳" },
+      { name: "Tokyo", tz: "Asia/Tokyo", emoji: "🇯🇵" }
+    ];
+    let is24Hour = false;
+
+    // Fix typo
+    selectedCities[0].name = "Moscow";
+
+    function populateCitySelect() {
+      citySelect.innerHTML = '<option value="">🌍 Choose a city...</option>';
+      cityList.forEach(city => {
+        if (!selectedCities.some(c => c.tz === city.tz)) {
+          const option = document.createElement('option');
+          option.value = city.tz;
+          option.textContent = `${city.emoji} ${city.name}`;
+          citySelect.appendChild(option);
+        }
+      });
+    }
+
+    function getTimePeriod(hour) {
+      if (hour >= 5 && hour < 12) return { name: 'morning', emoji: '🌅' };
+      if (hour >= 12 && hour < 17) return { name: 'day', emoji: '☀️' };
+      if (hour >= 17 && hour < 21) return { name: 'evening', emoji: '🌆' };
+      return { name: 'night', emoji: '🌙' };
+    }
+
+    function formatTime(date, is24) {
+      if (is24) {
+        return date.toLocaleTimeString('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        });
+      } else {
+        return date.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        });
+      }
+    }
+
+    function updateAnalogClock(element, date) {
+      const seconds = date.getSeconds();
+      const minutes = date.getMinutes();
+      const hours = date.getHours() % 12 || 12;
+
+      const secondDeg = (seconds / 60) * 360;
+      const minuteDeg = (minutes / 60) * 360 + (seconds / 60) * 6;
+      const hourDeg = ((hours % 12) / 12) * 360 + (minutes / 60) * 30;
+
+      element.querySelector('.second').style.transform = `translateX(-50%) rotate(${secondDeg}deg)`;
+      element.querySelector('.minute').style.transform = `translateX(-50%) rotate(${minuteDeg}deg)`;
+      element.querySelector('.hour').style.transform = `translateX(-50%) rotate(${hourDeg}deg)`;
+    }
+
+    function updateBodyBackground() {
+      const now = new Date();
+      const hour = now.getHours();
+      const period = getTimePeriod(hour).name;
+      document.body.style.background = getComputedStyle(document.documentElement)
+        .getPropertyValue(`--${period}-bg`);
+    }
+
+    function renderClocks() {
+      clocksContainer.innerHTML = '';
+      selectedCities.forEach((city, index) => {
+        const now = new Date();
+        const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+        const offsetMs = (new Date(now.toLocaleString("en-US", {timeZone: city.tz})).getTime() - new Date(now.toLocaleString("en-US")).getTime());
+        const cityTime = new Date(utc + offsetMs);
+        const hour = cityTime.getHours();
+        const period = getTimePeriod(hour);
+        const timeString = formatTime(cityTime, is24Hour);
+        const fullTimeString = `It's ${timeString}`;
+
+        const card = document.createElement('div');
+        card.className = 'city-card';
+        card.innerHTML = `
+          <div class="city-header">
+            <div class="city-name">${city.emoji} ${city.name}</div>
+            <button class="remove-btn">×</button>
+          </div>
+          <div class="time-display">${fullTimeString}</div>
+          <div class="analog-clock">
+            <div class="hour"></div>
+            <div class="minute"></div>
+            <div class="second"></div>
+          </div>
+          <div class="period-indicator">${period.emoji} ${period.name.charAt(0).toUpperCase() + period.name.slice(1)}</div>
+        `;
+        clocksContainer.appendChild(card);
+
+        const colors = {
+          morning: '#e3f2fd',
+          day: '#fffde7',
+          evening: '#f3e5f5',
+          night: '#e8eaf6'
+        };
+        card.style.backgroundColor = colors[period.name];
+        card.querySelector('.analog-clock').style.borderColor = 
+          period.name === 'night' ? '#90a4ae' : 
+          period.name === 'evening' ? '#ad1457' : 
+          period.name === 'day' ? '#ffb300' : '#0288d1';
+
+        updateAnalogClock(card, cityTime);
+      });
+
+      document.querySelectorAll('.remove-btn').forEach((btn, i) => {
+        btn.addEventListener('click', () => {
+          selectedCities.splice(i, 1);
+          populateCitySelect();
+          renderClocks();
+        });
+      });
+    }
+
+    function addCity() {
+      const selectedTz = citySelect.value;
+      if (!selectedTz) return;
+      const city = cityList.find(c => c.tz === selectedTz);
+      if (city && !selectedCities.some(c => c.tz === city.tz)) {
+        selectedCities.push(city);
+        populateCitySelect();
+        renderClocks();
+      }
+    }
+
+    function toggleTimeFormat() {
+      is24Hour = !is24Hour;
+      toggleFormatBtn.textContent = is24Hour 
+        ? '🔄 Switch to 12-hour' 
+        : '🔄 Switch to 24-hour';
+      renderClocks();
+    }
+
+    function createParticles() {
+      const particlesContainer = document.getElementById('particles');
+      const particleCount = 40;
+      for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement('div');
+        const size = Math.random() * 8 + 4;
+        particle.style.cssText = `
+          position: absolute;
+          width: ${size}px;
+          height: ${size}px;
+          background: hsl(${Math.random() * 360}, 70%, 70%);
+          border-radius: 50%;
+          top: ${Math.random() * 100}%;
+          left: ${Math.random() * 100}%;
+          opacity: ${Math.random() * 0.5 + 0.1};
+          animation: float${i} ${Math.random() * 10 + 15}s infinite ease-in-out;
+        `;
+        particlesContainer.appendChild(particle);
+
+        // Unique animation per particle
+        const style = document.createElement('style');
+        const dx = (Math.random() - 0.5) * 100;
+        const dy = (Math.random() - 0.5) * 100;
+        style.textContent = `
+          @keyframes float${i} {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(${dx}px, ${dy}px); }
+            50% { transform: translate(${dx * -1}px, ${dy * -1}px); }
+            75% { transform: translate(${dx / 2}px, ${dy / 2}px); }
+          }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+
+    function init() {
+      populateCitySelect();
+      renderClocks();
+      updateBodyBackground();
+
+      addCityBtn.addEventListener('click', addCity);
+      toggleFormatBtn.addEventListener('click', toggleTimeFormat);
+
+      setInterval(() => {
+        renderClocks();
+        updateBodyBackground();
+      }, 1000);
+    }
+
+    window.addEventListener('load', () => {
+      createParticles();
+      init();
+    });
+  </script>
+</body>
+</html>
+
